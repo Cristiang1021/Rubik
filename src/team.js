@@ -13,9 +13,9 @@ function template(member, i) {
   const tab = `${member.id}-tab`, panel = `${member.id}-info`;
   return `
     <li class="member" data-color="${member.color}" style="--c: var(--${member.color}); --i: ${i}">
-      <button class="member-tab" type="button" id="${tab}" aria-expanded="false" aria-controls="${panel}">
+      <button class="member-tab" type="button" id="${tab}" aria-label="${member.name}, ${member.role}" aria-expanded="false" aria-controls="${panel}">
         <span class="member-num">${pad(i + 1)}</span>
-        <span class="member-label"><span class="member-label-name">${member.name}</span><span class="member-label-role">${member.role}</span></span>
+        <span class="member-label"><span class="member-label-name">${member.short ?? member.name}</span><span class="member-label-role">${member.role}</span></span>
         <span class="member-sign" aria-hidden="true"></span>
       </button>
       <div class="member-body">
