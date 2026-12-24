@@ -7,3 +7,6 @@ export const BRAND = {
   blue: '#6994CD',
   purple: '#482681'
 };
+
+export const COLOR_KEYS = ['red', 'orange', 'green', 'blue', 'purple', 'yellow'];
+

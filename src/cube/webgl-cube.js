@@ -1,11 +1,9 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { BRAND } from '../brand.js';
+import { BRAND, COLOR_KEYS } from '../brand.js';
 import { SCRAMBLE, SOLUTION, MOVES, parse } from './moves.js';
 import { clamp, lerp, smooth } from '../timeline.js';
-
-export const COLOR_KEYS = ['red', 'orange', 'green', 'blue', 'purple', 'yellow'];
 
 // Mismo esquema que la versión Canvas: la cara +z (morada) queda frente al usuario al final.
 const FACES = [

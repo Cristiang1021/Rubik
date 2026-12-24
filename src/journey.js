@@ -1,17 +1,20 @@
 import { gsap } from 'gsap';
 import { SplitText } from 'gsap/SplitText';
-import { createWebGLCube, COLOR_KEYS } from './cube/webgl-cube.js';
-import { createCanvasCube } from './cube/canvas-cube.js';
+import { COLOR_KEYS } from './brand.js';
 import { createFinalIcon } from './finale.js';
 import { CENTERS, LAST, clamp, sceneAt, localAt, movesAt, poseAt, focusAt, finaleAt, smooth } from './timeline.js';
 
 gsap.registerPlugin(SplitText);
 
-function createCube(canvas) {
+// Three.js se carga en paralelo mediante import() dinámico para que el encabezado,
+// los textos, la navegación y el scroll respondan al instante sin esperar al motor 3D.
+async function loadCube(canvas) {
   try {
+    const { createWebGLCube } = await import('./cube/webgl-cube.js');
     return { cube: createWebGLCube(canvas), canvas };
   } catch (error) {
     console.warn('WebGL no disponible, se usa el cubo en Canvas 2D.', error);
+    const { createCanvasCube } = await import('./cube/canvas-cube.js');
     const fresh = canvas.cloneNode();
     fresh.classList.add('fallback');
     canvas.replaceWith(fresh);
@@ -29,12 +32,10 @@ export function initJourney({ reduced, smoothScroll, finalVariant, scrollTo }) {
   const pct = document.getElementById('progress-number');
   const stageLabel = document.getElementById('stage-label');
   const iconHost = stage.querySelector('.final-icon');
-  const { cube, canvas } = createCube(document.getElementById('rubik'));
-  const webgl = cube.kind === 'webgl';
   const finalDark = finalVariant === 'dark';
 
-  let icon = null;
-  if (webgl) createFinalIcon(iconHost).then(api => { icon = api; frame(); }).catch(() => {});
+  let canvas = document.getElementById('rubik');
+  let cube = null, webgl = false, icon = null;
 
   const splits = new Map();
   if (!reduced) {
@@ -93,16 +94,18 @@ export function initJourney({ reduced, smoothScroll, finalVariant, scrollTo }) {
 
   function frame() {
     setScene(sceneAt(phase));
-    const moves = movesAt(phase);
-    if (webgl) {
-      const finale = finaleAt(phase);
-      cube.update({ pose: poseAt(phase), moves, focus: focusAt(phase, COLOR_KEYS), morph: finale.morph });
-      // El icono aparece sobre la placa opaca; el cubo solo se desvanece cuando el icono ya la cubre
-      // casi por completo, para que sus esquinas rectas no se vean saltar.
-      canvas.style.opacity = (1 - smooth(clamp((finale.iconBase - 0.55) / 0.45))).toFixed(3);
-      icon?.update({ rect: cube.frontRect(), ...finale });
-    } else {
-      cube.render({ phase, progress: moves, dark: finalDark && section === LAST });
+    if (cube) {
+      const moves = movesAt(phase);
+      if (webgl) {
+        const finale = finaleAt(phase);
+        cube.update({ pose: poseAt(phase), moves, focus: focusAt(phase, COLOR_KEYS), morph: finale.morph });
+        // El icono aparece sobre la placa opaca; el cubo solo se desvanece cuando el icono ya la cubre
+        // casi por completo, para que sus esquinas rectas no se vean saltar.
+        canvas.style.opacity = (1 - smooth(clamp((finale.iconBase - 0.55) / 0.45))).toFixed(3);
+        icon?.update({ rect: cube.frontRect(), ...finale });
+      } else {
+        cube.render({ phase, progress: moves, dark: finalDark && section === LAST });
+      }
     }
     updateUI();
   }
@@ -124,7 +127,7 @@ export function initJourney({ reduced, smoothScroll, finalVariant, scrollTo }) {
 
   function onResize() {
     measure();
-    cube.resize();
+    cube?.resize();
     onScroll();
     frame();
   }
@@ -134,15 +137,24 @@ export function initJourney({ reduced, smoothScroll, finalVariant, scrollTo }) {
     scrollTo(journeyTop + travel * (i === LAST ? 1 : CENTERS[i]));
   }));
 
-  if (webgl && !reduced && matchMedia('(pointer: fine)').matches) {
-    stage.addEventListener('pointermove', e => cube.setPointer(e.clientX / window.innerWidth * 2 - 1, e.clientY / window.innerHeight * 2 - 1));
-    stage.addEventListener('pointerleave', () => cube.setPointer(0, 0));
-  }
-
-  new ResizeObserver(onResize).observe(canvas);
+  new ResizeObserver(onResize).observe(stage);
   window.addEventListener('scroll', onScroll, { passive: true });
   measure();
-  cube.resize();
   onScroll();
   frame();
+
+  loadCube(canvas).then(res => {
+    cube = res.cube;
+    canvas = res.canvas;
+    webgl = cube.kind === 'webgl';
+    if (webgl) {
+      createFinalIcon(iconHost).then(api => { icon = api; frame(); }).catch(() => {});
+      if (!reduced && matchMedia('(pointer: fine)').matches) {
+        stage.addEventListener('pointermove', e => cube.setPointer(e.clientX / window.innerWidth * 2 - 1, e.clientY / window.innerHeight * 2 - 1));
+        stage.addEventListener('pointerleave', () => cube.setPointer(0, 0));
+      }
+    }
+    cube.resize();
+    frame();
+  });
 }

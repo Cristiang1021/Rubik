@@ -1,6 +1,3 @@
-import '@fontsource-variable/inter/opsz.css';
-import 'lenis/dist/lenis.css';
-import './styles/main.css';
 import Lenis from 'lenis';
 import { initJourney } from './journey.js';
 import { initTeam } from './team.js';
