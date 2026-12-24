@@ -35,9 +35,8 @@ export const TEAM = [
     photo: '/img/team/juan.webp', photoAlt: 'Retrato de Juan Cartagena, diseñador gráfico, con gafas oscuras y la chaqueta de Rubik', photoPosition: '56% 50%'
   },
   {
-    // Sin fotografía todavía: se muestra un marcador hasta completar estos datos.
-    id: 'miembro-6', color: 'purple', face: 'Cara morada',
-    name: 'Nombre pendiente', short: 'Pendiente', role: 'Cargo pendiente', bio: PENDING_BIO,
-    photo: null, photoAlt: '', photoPosition: '50% 50%'
+    id: 'aylin', color: 'purple', face: 'Cara morada',
+    name: 'Aylin Valle', short: 'Aylin', role: 'Community Manager', bio: PENDING_BIO,
+    photo: '/img/team/aylin.webp', photoAlt: 'Retrato de Aylin Valle, community manager, con gafas y la chaqueta de Rubik', photoPosition: '58% 50%'
   }
 ];
