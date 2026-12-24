@@ -23,7 +23,6 @@ const Z = new THREE.Vector3(0, 0, 1);
 const SIZE_REF = 4.2;
 const BODY = 0.98;
 const PLASTIC = new THREE.Color('#16121c');
-const MUTED = new THREE.Color('#b9b5be');
 const BLACK = new THREE.Color(0x000000);
 
 // Encuadre según viewport: y = centro vertical del cubo (fracción de alto),
@@ -94,23 +93,43 @@ export function createWebGLCube(canvas) {
   renderer.setClearColor(0x000000, 0);
 
   const scene = new THREE.Scene();
-  const pmrem = new THREE.PMREMGenerator(renderer);
-  scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-  scene.environmentIntensity = 0.9;
-  pmrem.dispose();
-  const key = new THREE.DirectionalLight(0xffffff, 1.1);
-  key.position.set(-3, 6, 5);
-  scene.add(key);
-
   const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 100);
+  scene.add(camera);
+
+  // Calibración de color: en three.js una luz direccional de intensidad π sobre una cara
+  // perpendicular devuelve exactamente el color del material. Ambiente (0.4π) + luz principal
+  // (0.62π) hacen que las caras orientadas al usuario muestren el hex corporativo sin pasarse,
+  // y las caras laterales se oscurezcan de forma natural en lugar de aclararse.
+  scene.add(new THREE.AmbientLight(0xffffff, 0.4 * Math.PI));
+  // La luz principal viaja con la cámara: el color de cada cara no depende del ángulo de la etapa.
+  const key = new THREE.DirectionalLight(0xffffff, 0.62 * Math.PI);
+  key.position.set(-2.5, 3.5, 6);
+  camera.add(key);
+  key.target.position.set(0, 0, -10);
+  camera.add(key.target);
+
+  // El entorno solo aporta reflejos especulares sutiles, no luz difusa que blanquee los colores.
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  const reflections = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+  pmrem.dispose();
+
   const root = new THREE.Group();
   scene.add(root);
 
-  const bodyMat = new THREE.MeshPhysicalMaterial({ color: PLASTIC, roughness: 0.42, clearcoat: 0.45, clearcoatRoughness: 0.35 });
+  const bodyMat = new THREE.MeshPhysicalMaterial({
+    color: PLASTIC, roughness: 0.42, clearcoat: 0.45, clearcoatRoughness: 0.35, envMap: reflections, envMapIntensity: 0.5
+  });
   const base = {}, mats = {};
   for (const k of COLOR_KEYS) {
     base[k] = new THREE.Color(BRAND[k]);
-    mats[k] = new THREE.MeshPhysicalMaterial({ color: base[k].clone(), roughness: 0.3, clearcoat: 0.8, clearcoatRoughness: 0.18 });
+    mats[k] = new THREE.MeshPhysicalMaterial({
+      color: base[k].clone(), roughness: 0.38, specularIntensity: 0.5, envMap: reflections, envMapIntensity: 0.12,
+      clearcoat: 0.001, clearcoatRoughness: 0.3
+    });
+    mats[k].userData.key = k;
+  }
+  for (const mat of [mats.purple, bodyMat]) {
+    mat.userData.initial = { envMapIntensity: mat.envMapIntensity, specularIntensity: mat.specularIntensity, clearcoat: mat.clearcoat };
   }
   const bodyGeo = new RoundedBoxGeometry(BODY, BODY, BODY, 3, 0.085);
   const stickerGeo = new THREE.ExtrudeGeometry(roundedSquare(0.41, 0.1), {
@@ -130,6 +149,7 @@ export function createWebGLCube(canvas) {
       s.quaternion.setFromUnitVectors(Z, f.n);
       s.position.copy(f.n).multiplyScalar(BODY / 2);
       s.userData.normal = f.n;
+      s.userData.lift = 0;
       g.add(s);
       stickers.push(s);
     }
@@ -184,10 +204,12 @@ export function createWebGLCube(canvas) {
     }
   }
 
+  // El color de la etapa se destaca despegando sus piezas del cubo; los colores nunca se alteran.
   function applyFocus(focus) {
-    for (const k of COLOR_KEYS) {
-      const w = focus ? focus[k] : 1;
-      mats[k].color.copy(base[k]).lerp(MUTED, (1 - w) * 0.72);
+    for (const k of COLOR_KEYS) mats[k].color.copy(base[k]);
+    for (const s of stickers) {
+      const w = focus ? focus[s.material.userData.key] : 0;
+      s.userData.lift = w * 0.055;
     }
   }
 
@@ -199,18 +221,19 @@ export function createWebGLCube(canvas) {
     for (const b of bodies) b.scale.setScalar(bodyScale);
     const frontScale = lerp(1, 0.49 / 0.416, m), sideScale = 1 - m;
     for (const s of stickers) {
-      const k = s.userData.normal.z === 1 ? frontScale : sideScale;
+      const k = (s.userData.normal.z === 1 ? frontScale : sideScale) * (1 + s.userData.lift * 0.6);
       s.scale.set(k, k, 1);
-      s.position.copy(s.userData.normal).multiplyScalar(BODY / 2 * bodyScale);
+      s.position.copy(s.userData.normal).multiplyScalar(BODY / 2 * bodyScale + s.userData.lift);
     }
     bodyMat.color.copy(PLASTIC);
     for (const mat of [mats.purple, bodyMat]) {
+      const { envMapIntensity, specularIntensity, clearcoat } = mat.userData.initial;
       mat.color.lerp(BLACK, m);
       mat.emissive.copy(base.purple).multiplyScalar(m);
-      mat.envMapIntensity = 1 - m;
-      mat.specularIntensity = 1 - m;
+      mat.envMapIntensity = envMapIntensity * (1 - m);
+      mat.specularIntensity = specularIntensity * (1 - m);
       // Llegar a 0 exacto desactiva el clearcoat y obliga a recompilar el shader (tirón visible).
-      mat.clearcoat = lerp(mat === bodyMat ? 0.45 : 0.8, 0.001, m);
+      mat.clearcoat = lerp(clearcoat, 0.001, m);
     }
     root.scale.z = lerp(1, 0.06, m);
     backingMat.opacity = smooth(clamp(m * 1.5 - 0.5));

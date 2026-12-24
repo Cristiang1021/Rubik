@@ -21,7 +21,10 @@ Para comparar las dos variantes del final: `?final=light` (por defecto) o `?fina
 - `index.html`: contenido, etapas del proceso, portafolio y formulario.
 - `src/main.js`: punto de entrada (tipografía, estilos, inicialización).
 - `src/journey.js`: escenas, progreso y capítulos vinculados al scroll.
-- `src/cube/canvas-cube.js`: renderizado del cubo y secuencia de movimientos reversible.
+- `src/cube/webgl-cube.js`: cubo WebGL (Three.js); `src/cube/canvas-cube.js` es la alternativa en Canvas 2D.
+- `src/scroll-fx.js`: animaciones de campañas, equipo y contacto ligadas al scroll (reversibles).
+- `src/team.js` y `src/data/team.js`: sección «Nuestro equipo». Los nombres, cargos, descripciones y fotos
+  se editan solo en `src/data/team.js`; las fotos van en `public/img/team/` (retrato vertical, fondo neutro).
 - `src/brand.js`: colores corporativos oficiales.
 - `src/styles/main.css`: tokens de color, tipografía, composición y responsive.
 - `public/brand/`: logotipos e isotipos oficiales, copiados sin modificar desde `logos web/`.

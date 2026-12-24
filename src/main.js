@@ -3,6 +3,8 @@ import 'lenis/dist/lenis.css';
 import './styles/main.css';
 import Lenis from 'lenis';
 import { initJourney } from './journey.js';
+import { initTeam } from './team.js';
+import { initScrollFx } from './scroll-fx.js';
 import { initBrief } from './brief.js';
 
 const root = document.documentElement;
@@ -13,10 +15,14 @@ const finalVariant = new URLSearchParams(location.search).get('final') === 'dark
 root.classList.add('js');
 root.dataset.final = finalVariant;
 
-const lenis = reduced ? null : new Lenis({ autoRaf: true, lerp: 0.09 });
+// Lenis se mueve con el reloj de GSAP (ver scroll-fx.js) para que ScrollTrigger y el scroll
+// suavizado avancen en el mismo fotograma.
+const lenis = reduced ? null : new Lenis({ autoRaf: false, lerp: 0.09 });
 const scrollTo = top => (lenis ? lenis.scrollTo(top, { duration: 1.6 }) : window.scrollTo({ top, behavior: 'instant' }));
 
 initJourney({ reduced, smoothScroll: Boolean(lenis), finalVariant, scrollTo });
+initTeam();
+initScrollFx({ lenis, reduced });
 initBrief();
 
 document.querySelectorAll('a[href^="#"]').forEach(a => a.addEventListener('click', e => {
@@ -26,15 +32,3 @@ document.querySelectorAll('a[href^="#"]').forEach(a => a.addEventListener('click
   scrollTo(node.getBoundingClientRect().top + window.scrollY);
   history.replaceState(null, '', a.getAttribute('href'));
 }));
-
-const reveals = document.querySelectorAll('.reveal');
-if ('IntersectionObserver' in window && !reduced) {
-  const io = new IntersectionObserver(entries => entries.forEach(e => {
-    if (!e.isIntersecting) return;
-    e.target.classList.add('visible');
-    io.unobserve(e.target);
-  }), { threshold: 0.13 });
-  reveals.forEach(el => io.observe(el));
-} else {
-  reveals.forEach(el => el.classList.add('visible'));
-}

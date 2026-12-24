@@ -51,14 +51,17 @@ export function initJourney({ reduced, smoothScroll, finalVariant, scrollTo }) {
     travel = Math.max(1, journey.offsetHeight - stage.offsetHeight);
   }
 
-  function revealHeading(scene) {
+  // Al bajar, las líneas suben desde su máscara; al volver hacia arriba, entran desde arriba.
+  function revealHeading(scene, backwards = false) {
     const split = splits.get(scene);
     if (!split) return;
-    gsap.fromTo(split.lines, { yPercent: 115 }, { yPercent: 0, duration: 1.05, ease: 'expo.out', stagger: 0.09, overwrite: true });
+    const lines = backwards ? [...split.lines].reverse() : split.lines;
+    gsap.fromTo(lines, { yPercent: backwards ? -115 : 115 }, { yPercent: 0, duration: 1.05, ease: 'expo.out', stagger: 0.09, overwrite: true });
   }
 
   function setScene(index) {
     if (index === section) return;
+    const backwards = index < section;
     section = index;
     scenes.forEach((s, i) => {
       s.classList.toggle('active', i === index);
@@ -73,7 +76,7 @@ export function initJourney({ reduced, smoothScroll, finalVariant, scrollTo }) {
     });
     stage.dataset.scene = String(index);
     stageLabel.textContent = scenes[index].dataset.stage;
-    revealHeading(scenes[index]);
+    revealHeading(scenes[index], backwards);
   }
 
   function updateUI() {

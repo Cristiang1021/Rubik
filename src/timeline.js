@@ -13,7 +13,7 @@ export const LAST = CENTERS.length - 1;
 // Movimientos de la solución que ocurren entre cada par de etapas (suma = 14).
 const MOVES_PER_SEGMENT = [3, 3, 3, 3, 2];
 
-// Color protagonista de cada etapa (null = todos los colores a plena intensidad).
+// Color protagonista de cada etapa (null = ninguno destacado).
 export const STAGE_FOCUS = [null, 'yellow', 'red', 'blue', 'green', null];
 
 // Pose del cubo en cada etapa. az/el en radianes; explode = separación entre piezas;
@@ -72,12 +72,12 @@ export function poseAt(phase) {
   return Object.fromEntries(Object.keys(from).map(k => [k, lerp(from[k], to[k], t)]));
 }
 
-// Peso de cada color (0 = atenuado, 1 = intensidad completa) interpolado entre etapas.
+// Peso de cada color (1 = protagonista de la etapa, 0 = no) interpolado entre etapas.
 export function focusAt(phase, colors) {
   const i = Math.min(segment(phase), LAST);
   const a = CENTERS[i], b = CENTERS[Math.min(i + 1, LAST)];
   const t = i >= LAST ? 0 : smooth(span(phase, a + (b - a) * 0.35, a + (b - a) * 0.65));
-  const weight = (stage, c) => (STAGE_FOCUS[stage] === null || STAGE_FOCUS[stage] === c ? 1 : 0);
+  const weight = (stage, c) => (STAGE_FOCUS[stage] === c ? 1 : 0);
   return Object.fromEntries(colors.map(c => [c, lerp(weight(i, c), weight(Math.min(i + 1, LAST), c), t)]));
 }
 

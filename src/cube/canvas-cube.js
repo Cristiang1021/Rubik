@@ -150,7 +150,7 @@ export function createCanvasCube(canvas) {
 
     patches.sort((a, b) => a.depth - b.depth);
     for (const f of patches) {
-      const light = clamp(0.74 + 0.29 * dot(f.normal, LIGHT), 0.48, 1.07);
+      const light = clamp(0.74 + 0.29 * dot(f.normal, LIGHT), 0.48, 1);
       rounded(f.base, 0.115);
       const [by0, by1] = yRange(f.base);
       const plastic = ctx.createLinearGradient(0, by0, 0, by1);
@@ -161,7 +161,7 @@ export function createCanvasCube(canvas) {
       if (f.sticker) {
         const [sy0, sy1] = yRange(f.sticker);
         const g = ctx.createLinearGradient(0, sy0, 0, sy1);
-        g.addColorStop(0, shade(f.color, Math.min(1.17, light * 1.15)));
+        g.addColorStop(0, shade(f.color, Math.min(1, light * 1.08)));
         g.addColorStop(0.48, shade(f.color, light));
         g.addColorStop(1, shade(f.color, light * 0.81));
         rounded(f.sticker, 0.15);
