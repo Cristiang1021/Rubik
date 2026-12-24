@@ -1,5 +1,7 @@
 import '@fontsource-variable/inter/opsz.css';
+import 'lenis/dist/lenis.css';
 import './styles/main.css';
+import Lenis from 'lenis';
 import { initJourney } from './journey.js';
 import { initBrief } from './brief.js';
 
@@ -11,14 +13,17 @@ const finalVariant = new URLSearchParams(location.search).get('final') === 'dark
 root.classList.add('js');
 root.dataset.final = finalVariant;
 
-initJourney({ reduced, finalVariant });
+const lenis = reduced ? null : new Lenis({ autoRaf: true, lerp: 0.09 });
+const scrollTo = top => (lenis ? lenis.scrollTo(top, { duration: 1.6 }) : window.scrollTo({ top, behavior: 'instant' }));
+
+initJourney({ reduced, smoothScroll: Boolean(lenis), finalVariant, scrollTo });
 initBrief();
 
 document.querySelectorAll('a[href^="#"]').forEach(a => a.addEventListener('click', e => {
   const node = document.querySelector(a.getAttribute('href'));
   if (!node) return;
   e.preventDefault();
-  window.scrollTo({ top: node.getBoundingClientRect().top + window.scrollY, behavior: reduced ? 'instant' : 'smooth' });
+  scrollTo(node.getBoundingClientRect().top + window.scrollY);
   history.replaceState(null, '', a.getAttribute('href'));
 }));
 

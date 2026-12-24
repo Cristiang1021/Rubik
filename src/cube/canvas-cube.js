@@ -1,4 +1,5 @@
 import { BRAND } from '../brand.js';
+import { SCRAMBLE, SOLUTION, MOVES, parse } from './moves.js';
 
 const clamp = (a, min = 0, max = 1) => Math.max(min, Math.min(max, a));
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
@@ -6,7 +7,7 @@ const add = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
 const mul = (a, k) => [a[0] * k, a[1] * k, a[2] * k];
 const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 const norm = a => mul(a, 1 / Math.hypot(...a));
-export const smooth = x => x * x * (3 - 2 * x);
+const smooth = x => x * x * (3 - 2 * x);
 
 // Esquema estándar de colores opuestos, con el morado en el lugar del blanco.
 // La cara +z (frontal) es la que queda hacia el usuario al resolverse.
@@ -19,18 +20,7 @@ const FACES = [
   { n: [0, 0, -1], c: BRAND.yellow }
 ];
 
-const SPECS = { R: [0, 1, -1], L: [0, -1, 1], U: [1, 1, -1], D: [1, -1, 1], F: [2, 1, -1], B: [2, -1, 1] };
-const SCRAMBLE = ['R', 'U', "F'", 'L', 'D', "B'", 'R2', "U'", 'F', "D'", 'L2', 'B', 'U2', "R'"];
-const invert = m => (m.endsWith('2') ? m : m.endsWith("'") ? m[0] : m + "'");
-const SOLUTION = SCRAMBLE.slice().reverse().map(invert);
-export const MOVES = SOLUTION.length;
-
 const LIGHT = norm([-0.45, 0.98, 0.9]);
-
-function parse(m) {
-  const [axis, layer, sign] = SPECS[m[0]];
-  return { axis, layer, angle: sign * (m.endsWith("'") ? -1 : m.endsWith('2') ? 2 : 1) * Math.PI / 2 };
-}
 
 function rot(v, a, theta) {
   const [x, y, z] = v, c = Math.cos(theta), s = Math.sin(theta);

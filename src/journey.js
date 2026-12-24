@@ -1,31 +1,60 @@
-import { createCanvasCube, MOVES, smooth } from './cube/canvas-cube.js';
+import { gsap } from 'gsap';
+import { SplitText } from 'gsap/SplitText';
+import { createWebGLCube, COLOR_KEYS } from './cube/webgl-cube.js';
+import { createCanvasCube } from './cube/canvas-cube.js';
+import { createFinalIcon } from './finale.js';
+import { CENTERS, LAST, clamp, sceneAt, localAt, movesAt, poseAt, focusAt, finaleAt, smooth } from './timeline.js';
 
-const clamp = (a, min = 0, max = 1) => Math.max(min, Math.min(max, a));
-const LAST = 5;
+gsap.registerPlugin(SplitText);
 
-export function initJourney({ reduced, finalVariant }) {
+function createCube(canvas) {
+  try {
+    return { cube: createWebGLCube(canvas), canvas };
+  } catch (error) {
+    console.warn('WebGL no disponible, se usa el cubo en Canvas 2D.', error);
+    const fresh = canvas.cloneNode();
+    fresh.classList.add('fallback');
+    canvas.replaceWith(fresh);
+    return { cube: createCanvasCube(fresh), canvas: fresh };
+  }
+}
+
+export function initJourney({ reduced, smoothScroll, finalVariant, scrollTo }) {
   const journey = document.getElementById('inicio');
   const stage = document.getElementById('stage');
-  const canvas = document.getElementById('rubik');
   const nav = document.querySelector('.nav');
   const scenes = [...document.querySelectorAll('.scene')];
   const buttons = [...document.querySelectorAll('[data-jump]')];
   const fill = document.getElementById('progress-fill');
   const pct = document.getElementById('progress-number');
   const stageLabel = document.getElementById('stage-label');
-  const cube = createCanvasCube(canvas);
+  const iconHost = stage.querySelector('.final-icon');
+  const { cube, canvas } = createCube(document.getElementById('rubik'));
+  const webgl = cube.kind === 'webgl';
   const finalDark = finalVariant === 'dark';
 
-  let journeyTop = 0, travel = 1;
-  let phase = 0, targetPhase = 0, progress = 0, target = 0, section = -1, raf = 0;
+  let icon = null;
+  if (webgl) createFinalIcon(iconHost).then(api => { icon = api; frame(); }).catch(() => {});
+
+  const splits = new Map();
+  if (!reduced) {
+    document.fonts.ready.then(() => scenes.forEach(scene => {
+      const heading = scene.querySelector('h1, h2');
+      splits.set(scene, SplitText.create(heading, { type: 'lines', mask: 'lines', linesClass: 'line', autoSplit: true }));
+    })).then(() => revealHeading(scenes[section]));
+  }
+
+  let journeyTop = 0, travel = 1, phase = 0, targetPhase = 0, section = -1, raf = 0;
 
   function measure() {
     journeyTop = journey.getBoundingClientRect().top + window.scrollY;
     travel = Math.max(1, journey.offsetHeight - stage.offsetHeight);
   }
 
-  function render() {
-    cube.render({ phase, progress, dark: finalDark && section === LAST });
+  function revealHeading(scene) {
+    const split = splits.get(scene);
+    if (!split) return;
+    gsap.fromTo(split.lines, { yPercent: 115 }, { yPercent: 0, duration: 1.05, ease: 'expo.out', stagger: 0.09, overwrite: true });
   }
 
   function setScene(index) {
@@ -38,18 +67,19 @@ export function initJourney({ reduced, finalVariant }) {
     });
     buttons.forEach((b, i) => {
       b.classList.toggle('selected', i === index);
+      b.classList.toggle('done', i < index);
       if (i === index) b.setAttribute('aria-current', 'step');
       else b.removeAttribute('aria-current');
     });
     stage.dataset.scene = String(index);
     stageLabel.textContent = scenes[index].dataset.stage;
+    revealHeading(scenes[index]);
   }
 
   function updateUI() {
-    const value = Math.round(phase * 100);
     fill.style.width = `${phase * 100}%`;
-    pct.textContent = `${String(value).padStart(2, '0')}%`;
-    const local = clamp(phase * LAST - section + 0.5);
+    pct.textContent = `${String(Math.round(phase * 100)).padStart(2, '0')}%`;
+    const local = localAt(phase, section);
     stage.style.setProperty('--ghost-shift', `${(local - 0.5) * 52}px`);
     stage.style.setProperty('--ghost-scale', (0.96 + local * 0.07).toFixed(3));
     scenes[section].querySelectorAll('.piece').forEach((el, i) => {
@@ -59,24 +89,33 @@ export function initJourney({ reduced, finalVariant }) {
   }
 
   function frame() {
-    setScene(Math.round(phase * LAST));
-    render();
+    setScene(sceneAt(phase));
+    const moves = movesAt(phase);
+    if (webgl) {
+      const finale = finaleAt(phase);
+      cube.update({ pose: poseAt(phase), moves, focus: focusAt(phase, COLOR_KEYS), morph: finale.morph });
+      // El icono aparece sobre la placa opaca; el cubo solo se desvanece cuando el icono ya la cubre
+      // casi por completo, para que sus esquinas rectas no se vean saltar.
+      canvas.style.opacity = (1 - smooth(clamp((finale.iconBase - 0.55) / 0.45))).toFixed(3);
+      icon?.update({ rect: cube.frontRect(), ...finale });
+    } else {
+      cube.render({ phase, progress: moves, dark: finalDark && section === LAST });
+    }
     updateUI();
   }
 
   function tick() {
     raf = 0;
-    const a = targetPhase - phase, b = target - progress;
-    phase = Math.abs(a) < 0.0003 ? targetPhase : phase + a * 0.23;
-    progress = Math.abs(b) < 0.004 ? target : progress + b * 0.23;
+    const d = targetPhase - phase;
+    phase = Math.abs(d) < 0.0002 ? targetPhase : phase + d * 0.2;
     frame();
-    if (phase !== targetPhase || progress !== target) raf = requestAnimationFrame(tick);
+    if (phase !== targetPhase) raf = requestAnimationFrame(tick);
   }
 
   function onScroll() {
     targetPhase = clamp((window.scrollY - journeyTop) / travel);
-    target = MOVES * clamp((targetPhase - 0.012) / 0.928);
-    if (reduced) { phase = targetPhase; progress = target; frame(); }
+    // Con Lenis el scroll ya llega suavizado; sin él, se suaviza aquí.
+    if (reduced || smoothScroll) { phase = targetPhase; frame(); }
     else if (!raf) raf = requestAnimationFrame(tick);
   }
 
@@ -84,20 +123,23 @@ export function initJourney({ reduced, finalVariant }) {
     measure();
     cube.resize();
     onScroll();
-    render();
+    frame();
   }
 
   buttons.forEach((b, i) => b.addEventListener('click', e => {
     if (e.detail > 0) b.blur();
-    window.scrollTo({ top: journeyTop + travel * (i === LAST ? 0.97 : i / LAST), behavior: reduced ? 'instant' : 'smooth' });
+    scrollTo(journeyTop + travel * (i === LAST ? 1 : CENTERS[i]));
   }));
+
+  if (webgl && !reduced && matchMedia('(pointer: fine)').matches) {
+    stage.addEventListener('pointermove', e => cube.setPointer(e.clientX / window.innerWidth * 2 - 1, e.clientY / window.innerHeight * 2 - 1));
+    stage.addEventListener('pointerleave', () => cube.setPointer(0, 0));
+  }
 
   new ResizeObserver(onResize).observe(canvas);
   window.addEventListener('scroll', onScroll, { passive: true });
-  window.addEventListener('resize', onResize);
   measure();
   cube.resize();
   onScroll();
-  setScene(0);
   frame();
 }

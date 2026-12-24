@@ -152,18 +152,19 @@
 
       </div>
 
-      <canvas id="rubik" role="img" aria-label="Cubo de Rubik tridimensional que se resuelve con el scroll"></canvas>
+      <canvas id="rubik" role="img" aria-label="Cubo de Rubik tridimensional que se resuelve con el scroll hasta formar el icono de Rubik"></canvas>
+      <div class="final-icon" hidden></div>
 
       <div class="bottom-ui">
         <div class="progress-top"><span id="stage-label">Ideas dispersas</span><span id="progress-number">00%</span></div>
         <div class="progress"><div id="progress-fill"></div></div>
         <nav class="chapters" aria-label="Etapas de la campaña">
-          <button type="button" data-jump="0" aria-controls="escena-0" class="selected" aria-current="step">Inicio</button>
-          <button type="button" data-jump="1" aria-controls="escena-1">Investigación</button>
-          <button type="button" data-jump="2" aria-controls="escena-2">Estrategia</button>
-          <button type="button" data-jump="3" aria-controls="escena-3">Creatividad</button>
-          <button type="button" data-jump="4" aria-controls="escena-4">Activación</button>
-          <button type="button" data-jump="5" aria-controls="escena-5">Campaña</button>
+          <button type="button" data-jump="0" aria-controls="escena-0" style="--c: var(--orange)" class="selected" aria-current="step"><span>Inicio</span></button>
+          <button type="button" data-jump="1" aria-controls="escena-1" style="--c: var(--yellow)"><span>Investigación</span></button>
+          <button type="button" data-jump="2" aria-controls="escena-2" style="--c: var(--red)"><span>Estrategia</span></button>
+          <button type="button" data-jump="3" aria-controls="escena-3" style="--c: var(--blue)"><span>Creatividad</span></button>
+          <button type="button" data-jump="4" aria-controls="escena-4" style="--c: var(--green)"><span>Activación</span></button>
+          <button type="button" data-jump="5" aria-controls="escena-5" style="--c: var(--purple)"><span>Campaña</span></button>
         </nav>
       </div>
     </div>

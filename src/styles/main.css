@@ -134,7 +134,7 @@ button { cursor: pointer; }
 /* ==========================================================================
    Recorrido: escenario fijo
    ========================================================================== */
-.journey { position: relative; height: 475svh; overflow-anchor: none; }
+.journey { position: relative; height: 560svh; overflow-anchor: none; }
 
 .sticky-stage {
   --accent: var(--orange);
@@ -275,9 +275,18 @@ button { cursor: pointer; }
 }
 .cover .ghost { top: 53%; }
 
-#rubik { position: absolute; z-index: 2; left: 29.5%; width: 41%; top: 12%; height: 72%; pointer-events: none; }
-.sticky-stage[data-scene="0"] #rubik,
-.sticky-stage[data-scene="5"] #rubik { top: 24%; height: 61%; }
+/* El encuadre del cubo lo controla la cámara; el canvas ocupa todo el escenario. */
+#rubik { position: absolute; z-index: 2; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+#rubik.fallback { inset: auto; left: 29.5%; width: 41%; top: 12%; height: 72%; }
+.sticky-stage[data-scene="0"] #rubik.fallback,
+.sticky-stage[data-scene="5"] #rubik.fallback { top: 24%; height: 61%; }
+
+.final-icon { position: absolute; z-index: 2; left: 0; top: 0; pointer-events: none; will-change: transform, opacity; }
+.final-icon[hidden] { display: none; }
+.final-icon svg { display: block; width: 100%; height: 100%; overflow: visible; }
+
+/* Máscara de las líneas animadas: amplía el recorte para no cortar descendentes ni el subrayado. */
+.scene-heading .line-mask { padding-bottom: .16em; margin-bottom: -.16em; }
 
 /* ==========================================================================
    Piezas visuales de cada etapa
@@ -422,10 +431,34 @@ button { cursor: pointer; }
 .progress { position: relative; height: 2px; background: var(--rule); }
 #progress-fill { width: 0; height: 100%; background: var(--accent); }
 .chapters { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; }
-.chapters button { position: relative; padding: 12px 0 6px; border: 0; background: none; color: var(--stage-muted); font-size: 13px; text-align: left; white-space: nowrap; transition: color .2s; }
-.chapters button:last-child { text-align: right; }
-.chapters button.selected { color: var(--accent-ink); font-weight: 700; }
-.chapters button:hover { color: var(--accent-ink); }
+.chapters button {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 12px 0 6px;
+  border: 0;
+  background: none;
+  color: var(--stage-muted);
+  font-size: 13px;
+  white-space: nowrap;
+  transition: color .2s;
+}
+.chapters button:last-child { justify-content: flex-end; }
+/* Cada capítulo es una pieza del cubo: se rellena con su color al alcanzarlo. */
+.chapters button::before {
+  content: "";
+  flex: none;
+  width: 11px;
+  height: 11px;
+  border-radius: 3px;
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--c) 70%, var(--stage-ink));
+  transition: background-color .3s, transform .4s var(--ease-out);
+}
+.chapters button.done::before,
+.chapters button.selected::before { background: var(--c); box-shadow: none; }
+.chapters button.selected::before { transform: rotate(45deg) scale(1.1); }
+.chapters button.selected { color: var(--stage-ink); font-weight: 700; }
+.chapters button:hover { color: var(--stage-ink); }
 .scroll-anchor { position: absolute; top: 75svh; width: 1px; height: 1px; pointer-events: none; }
 
 /* ==========================================================================
@@ -543,7 +576,7 @@ footer :focus-visible { outline-color: #fff; }
   .nav nav { display: none; }
   .nav .logo img { height: 36px; }
   .nav-cta { padding: 9px 15px; }
-  .journey { height: 490svh; }
+  .journey { height: 580svh; }
   .sticky-stage { min-height: 520px; }
 
   .scene-heading,
@@ -558,10 +591,10 @@ footer :focus-visible { outline-color: #fff; }
   .scene-heading > p:not(.eyebrow) { margin: 8px auto 0; max-width: 45ch; font-size: 14px; line-height: 1.35; }
   .deliverable { display: none; }
 
-  #rubik,
-  .sticky-stage[data-scene="0"] #rubik,
-  .sticky-stage[data-scene="5"] #rubik { left: 5%; width: 90%; top: 23%; height: 40%; }
-  .sticky-stage:not([data-scene="0"]):not([data-scene="5"]) #rubik { top: 30%; height: 33%; }
+  #rubik.fallback,
+  .sticky-stage[data-scene="0"] #rubik.fallback,
+  .sticky-stage[data-scene="5"] #rubik.fallback { left: 5%; width: 90%; top: 23%; height: 40%; }
+  .sticky-stage:not([data-scene="0"]):not([data-scene="5"]) #rubik.fallback { top: 30%; height: 33%; }
   .ghost, .cover .ghost { top: 42%; font-size: 25vw; mask-image: linear-gradient(90deg, transparent, #000 15%, #000 85%, transparent); }
 
   .scene-copy, .scene-visual, .cover .scene-visual { top: auto; bottom: 15.5%; left: var(--gutter); right: var(--gutter); width: 90%; transform: translateY(10px); }
@@ -624,10 +657,12 @@ footer :focus-visible { outline-color: #fff; }
   .bottom-ui { left: var(--gutter); right: var(--gutter); bottom: 3%; }
   .progress-top { margin-bottom: 5px; font-size: 12px; }
   .progress-top #progress-number { font-size: 18px; }
-  .chapters { gap: 1px; }
-  .chapters button { min-height: 38px; padding: 9px 0 3px; font-size: clamp(10px, 2.75vw, 13px); text-align: center; }
-  .chapters button:first-child { text-align: left; }
-  .chapters button:last-child { text-align: right; }
+  .chapters { gap: 0; }
+  .chapters button { justify-content: center; min-height: 44px; padding: 0; }
+  .chapters button:first-child { justify-content: flex-start; }
+  .chapters button:last-child { justify-content: flex-end; }
+  .chapters button span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .chapters button::before { width: 16px; height: 16px; border-radius: 4px; }
 
   .work, .contact { padding: 70px var(--gutter); }
   .work-heading, .contact { grid-template-columns: 1fr; gap: 25px; }
@@ -650,8 +685,8 @@ footer :focus-visible { outline-color: #fff; }
   .scene-heading h1, .scene-heading h2,
   .cover .scene-heading h1, .cover .scene-heading h2 { font-size: clamp(28px, 7.3vw, 41px); }
   .scene-heading > p:not(.eyebrow) { margin-top: 6px; font-size: 12px; line-height: 1.25; }
-  #rubik, .sticky-stage[data-scene="0"] #rubik, .sticky-stage[data-scene="5"] #rubik { top: 22%; height: 36%; }
-  .sticky-stage:not([data-scene="0"]):not([data-scene="5"]) #rubik { top: 29%; height: 29%; }
+  #rubik.fallback, .sticky-stage[data-scene="0"] #rubik.fallback, .sticky-stage[data-scene="5"] #rubik.fallback { top: 22%; height: 36%; }
+  .sticky-stage:not([data-scene="0"]):not([data-scene="5"]) #rubik.fallback { top: 29%; height: 29%; }
   .scene-copy, .scene-visual, .cover .scene-copy, .cover .scene-visual { bottom: 13.5%; }
   .final-prints div { aspect-ratio: .83; }
   .client-notes p { padding: 4px 0; }
